@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>歌詞唱法譜</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main id="app-shell" class="app-shell">
+      <header class="app-header">
+        <p class="eyebrow">純文字編譜</p>
+        <h1>歌詞唱法譜</h1>
+        <p>左側輸入原始文字，右側以並排頁面即時預覽歌名、句與段落。</p>
+      </header>
+
+      <div class="workspace">
+        <section class="panel editor-panel" aria-labelledby="editor-title">
+          <div class="panel-heading">
+            <h2 id="editor-title">原始文字</h2>
+            <p id="editor-help">
+              開頭可用「# 歌名」設定標題；空白行分隔段落。標記不會改寫原文。
+            </p>
+          </div>
+          <textarea
+            id="source-input"
+            aria-describedby="editor-help"
+            aria-label="原始歌詞文字"
+            spellcheck="false"
+          ></textarea>
+          <p id="storage-status" class="storage-status" role="status" aria-live="polite">
+            尚未儲存；輸入內容後會自動儲存。
+          </p>
+          <p class="storage-note">
+            原始文字、閱讀設定與自訂譜列表僅儲存於目前瀏覽器與此網站來源，不會跨裝置同步；清除網站資料可能遺失。
+          </p>
+
+          <section id="score-library" class="editor-tools score-library" aria-labelledby="score-library-title">
+            <h3 id="score-library-title">譜列表</h3>
+            <div class="score-library-group">
+              <h4>預設譜</h4>
+              <ul id="default-score-list" class="score-list"></ul>
+            </div>
+            <div class="score-library-group">
+              <div class="score-library-heading">
+                <h4>自訂譜</h4>
+                <button id="save-custom-score" type="button">儲存目前譜</button>
+              </div>
+              <ul id="custom-score-list" class="score-list"></ul>
+            </div>
+            <p id="score-library-status" class="backup-status" role="status" aria-live="polite"></p>
+          </section>
+
+          <div class="editor-tools backup-tools" aria-labelledby="backup-tools-title">
+            <h3 id="backup-tools-title">文字備份</h3>
+            <div class="button-row">
+              <button id="import-text" type="button">匯入 UTF-8 文字檔</button>
+              <button id="export-text" type="button">匯出 UTF-8 文字檔</button>
+              <input
+                id="import-file"
+                type="file"
+                accept=".txt,text/plain"
+                aria-label="選擇要匯入的 UTF-8 文字檔"
+                hidden
+              >
+            </div>
+            <p id="backup-status" class="backup-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <details class="editor-tools conversion-prompt">
+            <summary>其他平台譜轉換提示詞</summary>
+            <p>複製提示詞給其他平台的 AI，再附上原譜。</p>
+            <div class="button-row">
+              <button id="copy-prompt" type="button">複製提示詞</button>
+            </div>
+            <p id="copy-prompt-status" class="backup-status" role="status" aria-live="polite"></p>
+            <textarea id="conversion-prompt-text" readonly aria-label="譜轉換提示詞" spellcheck="false">請將我提供的原譜，轉換成「歌詞唱法譜」系統可讀取的 UTF-8 純文字。
+
+此格式以歌詞為主體，每個歌詞字元可以附加口型、唱法及和弦。不包含五線譜、簡譜、節奏或音高記譜。請依照以下規則轉換，不要自行發明語法。
+
+一、歌曲與段落
+- 第一行可用「# 歌曲名稱」表示歌名。
+- 每個非空白歌詞行代表一句；依歌詞語意分行，不要照原譜畫面寬度造成的自動折行切句。
+- 段落之間留一個空白行。
+- 保留歌詞、標點及有意義的空白，不改寫、翻譯或補寫歌詞。
+- 不要加入「[主歌]」「[副歌]」等段落標籤，方括號在此格式專門用於和弦。
+
+二、口型
+將標記放在目標字後方的大括號內：
+- 字{r}：開口音，顯示紅色。
+- 字{o}：半閉口音，顯示橘色。
+- 字{b}：閉口音，顯示藍色。
+
+沒有標記的字維持預設文字色，不繼承前一字的口型。只有原譜明確標示口型，或提供明確的顏色對照時才轉換；不得僅憑字音或顏色猜測。
+
+三、唱法
+將標記放在目標字後方的大括號內：
+- 字{w}：顫音。
+- 字{*}：假音。
+- 字{~}：氣音。
+- 字{.}：實音。
+- 字{.~}：實氣音。
+
+w 是小寫英文字母；. 是半形句點；.~ 是單一唱法「實氣音」，不是兩個唱法。不使用 ^、-、!、+ 作為唱法標記。唱法符號寫在大括號外只是普通文字。沒有標記的字不繼承前字唱法，也不代表自動設定為實音。只轉換原譜已明確標示的唱法，不自行推測演唱方式。
+
+四、口型與唱法組合
+每字最多各有一個口型及一個唱法；合寫時口型在前、唱法在後：
+- 你{rw}：開口音＋顫音。
+- 我{b*}：閉口音＋假音。
+- 他{o~}：半閉口音＋氣音。
+- 的{r.}：開口音＋實音。
+- 愛{r.~}：開口音＋實氣音。
+
+不要寫成 {wr}、{r.w}，也不要在標記內加入空白。
+
+五、和弦
+- 和弦放在目標文字前方，例如：[C]你、[Em7]Baby。
+- 中文和弦綁定緊接的一個完整字；英文和弦綁定緊接的完整單字，不只綁定第一個英文字母。
+- 和弦不代表整句，也不繼承到後面的字。
+- 可以與口型、唱法並用，例如：[Am]愛{r.~}。
+- 每個字最多一個和弦。
+- 保留原譜和弦名稱，例如 C、Am、F#m7、Bb、C/G，不自行移調或簡化。
+- 原譜若將和弦列在歌詞上方，請依實際對齊位置，把和弦移到對應歌詞字的前方；不要保留整行和弦，再用空白排版。
+- 一般歌詞行中的和弦後必須有可綁定的歌詞字元，不可放在句末。
+- 前奏、間奏、尾奏等沒有歌詞的段落，可以單獨輸入只包含和弦與空白的一行，例如 `[C] [Am] [F]`；這一行會直接顯示和弦，不綁定任何歌詞。
+- 和弦間奏行的和弦之間可保留空白；不要把 `[C] [Am] [F]` 改成綁定假歌詞或省略中間空白。
+- 歌詞結束後同一行若還有間奏和弦，例如 `歌{o~}[Gmaj7]`，也可直接保留，不要綁定到前一個字。
+
+六、特殊字元
+歌詞本身若包含以下字元，請用反斜線跳脫：
+- [ 寫成 \[
+- ] 寫成 \]
+- { 寫成 \{
+- } 寫成 \}
+- 反斜線寫成 \\
+- 歌詞行開頭的普通 # 寫成 \#
+
+這些跳脫只適用於普通歌詞文字，不要跳脫真正的和弦或唱法標記。標記必須附著於完整字元，不可拆開組合字或 emoji。
+
+七、轉換原則
+- 只根據原譜明確資訊轉換，不補上原譜沒有的標記。
+- 原平台的符號可能與本格式不同，必須先確認其意義，再轉成此處規定的符號；不要直接照抄。
+- 原譜若明確將某種口型或唱法套用至多個字，請逐字標記，本格式不支援範圍繼承。
+- 不支援的音符、時值、休止符、拍號、小節線、力度等，不要混入歌詞或假裝成和弦。
+- 反覆記號只有在次序與次數明確時，才展開成完整歌詞；資訊不足就詢問，不要猜。
+- 若和弦位置、符號意義或歌詞辨識有疑義，先提出必要問題，確認後再產生最終結果。
+- 無法表達的內容，請在純文字譜之外簡短列出，不得放進可匯入的譜內。
+
+八、輸出格式
+- 最終用一個標示為 text 的程式碼區塊輸出完整純文字譜，方便複製或另存成 .txt。
+- 區塊內只能有歌名、歌詞、空白行及有效標記，不要放解說、圖例或轉換註解。
+- 沒有疑義或無法表達的內容時，只輸出該區塊即可。
+
+格式示例（僅展示語法，不代表應替原譜新增標記）：
+
+# 示例歌曲
+
+[C]你{r.}的{o}眼{b~}[Am]睛{rw}
+[F]像{r.}星{b*}[G]星{o.~}
+
+滿天都是小星星
+
+以下是要轉換的原譜：
+（在此貼上原譜文字、圖片或平台可讀取的內容）</textarea>
+          </details>
+
+          <div class="editor-tools" aria-labelledby="insert-tools-title">
+            <h3 id="insert-tools-title">插入標記</h3>
+            <div class="tool-group">
+              <span class="tool-group-label">口型</span>
+              <div class="button-row">
+                <button type="button" data-insert="{r}">開口音 <code>{r}</code></button>
+                <button type="button" data-insert="{o}">半閉口音 <code>{o}</code></button>
+                <button type="button" data-insert="{b}">閉口音 <code>{b}</code></button>
+              </div>
+            </div>
+            <div class="tool-group">
+              <span class="tool-group-label">唱法</span>
+              <div class="button-row">
+                <button type="button" data-insert="{w}">顫音 <code>{w}</code></button>
+                <button type="button" data-insert="{*}">假音 <code>{*}</code></button>
+                <button type="button" data-insert="{~}">氣音 <code>{~}</code></button>
+                <button type="button" data-insert="{.}">實音 <code>{.}</code></button>
+                <button type="button" data-insert="{.~}">實氣音 <code>{.~}</code></button>
+              </div>
+            </div>
+            <div class="tool-group">
+              <span class="tool-group-label">和弦</span>
+              <div class="button-row">
+                <button type="button" data-insert="[C]">插入和弦 <code>[C]</code></button>
+              </div>
+            </div>
+          </div>
+          <div id="parse-errors" class="error-panel" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel preview-panel" aria-labelledby="preview-title">
+          <div class="panel-heading">
+            <h2 id="preview-title">即時預覽</h2>
+            <p>內容先排左頁，再排右頁；標記會對齊所屬字元。點擊和弦可查看組成音、和弦級數與吉他指型；有多個指型時可用卡片左右按鈕切換，Must Know 優先顯示。</p>
+          </div>
+          <details id="reading-tools" class="reading-tools" open>
+            <summary id="reading-tools-summary">收起閱讀操作與設定</summary>
+            <div class="reading-tools-content">
+              <div class="reading-controls" aria-label="讀譜模式操作">
+                <button id="reading-mode-toggle" type="button" aria-pressed="false">
+                  進入讀譜模式
+                </button>
+                <button
+                  id="fullscreen-toggle"
+                  type="button"
+                  aria-pressed="false"
+                  hidden
+                >
+                  進入全螢幕
+                </button>
+                <div class="transpose-controls" role="group" aria-label="轉調">
+                  <span>轉調</span>
+                  <button
+                    id="transpose-down"
+                    type="button"
+                    data-transpose="-1"
+                    aria-label="降半音"
+                  >−</button>
+                  <output id="transpose-status" aria-live="polite">原調</output>
+                  <button
+                    id="transpose-up"
+                    type="button"
+                    data-transpose="1"
+                    aria-label="升半音"
+                  >＋</button>
+                </div>
+                <p
+                  id="fullscreen-status"
+                  class="fullscreen-status"
+                  role="status"
+                  aria-live="polite"
+                  hidden
+                ></p>
+              </div>
+              <nav class="spread-navigation" aria-label="分頁閱讀操作">
+                <button id="previous-spread" type="button">上一組</button>
+                <span id="spread-status" aria-live="polite">第 1 / 1 組</span>
+                <button id="next-spread" type="button">下一組</button>
+              </nav>
+              <div class="reading-settings">
+                <label for="minimum-font-size">
+                  最小可讀字級
+                  <input
+                    id="minimum-font-size"
+                    type="range"
+                    min="12"
+                    max="20"
+                    step="1"
+                    value="14"
+                  >
+                  <output id="minimum-font-size-value" for="minimum-font-size">14px</output>
+                </label>
+                <label for="reading-line-height">
+                  行距
+                  <input
+                    id="reading-line-height"
+                    type="range"
+                    min="1"
+                    max="2.5"
+                    step="0.1"
+                    value="1.5"
+                  >
+                  <output id="reading-line-height-value" for="reading-line-height">1.5 倍</output>
+                </label>
+                <label for="pages-per-spread">
+                  每組頁數
+                  <input id="pages-per-spread" type="range" min="2" max="4" step="1" value="2">
+                  <output id="pages-per-spread-value" for="pages-per-spread">2 頁</output>
+                </label>
+                <output id="font-size-status" aria-live="polite">等待適配</output>
+              </div>
+            </div>
+          </details>
+          <section
+            id="chord-details"
+            class="chord-details"
+            aria-label="和弦顯示"
+            aria-live="polite"
+            hidden
+          ></section>
+          <div id="preview" class="preview" aria-live="polite"></div>
+          <details class="legend" open>
+            <summary>標記圖例</summary>
+            <div class="legend-content">
+              <div>
+                <h3>口型</h3>
+                <ul class="legend-list">
+                  <li><span class="legend-swatch mouth-r"></span>r：開口音</li>
+                  <li><span class="legend-swatch mouth-o"></span>o：半閉口音</li>
+                  <li><span class="legend-swatch mouth-b"></span>b：閉口音</li>
+                </ul>
+              </div>
+              <div>
+                <h3>唱法</h3>
+                <ul class="legend-list">
+                  <li><code>w</code>：顫音</li>
+                  <li><code>*</code>：假音</li>
+                  <li><code>~</code>：氣音</li>
+                  <li><code>.</code>：實音</li>
+                  <li><code>.~</code>：實氣音</li>
+                </ul>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
