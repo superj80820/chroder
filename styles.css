@@ -988,6 +988,41 @@ body {
   }
 }
 
+@media (orientation: landscape) and (max-height: 40rem) {
+  .app-shell {
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+  }
+
+  .app-shell .app-header,
+  .app-shell .editor-panel,
+  .app-shell .preview-panel > .panel-heading,
+  .app-shell .legend {
+    display: none;
+  }
+
+  .app-shell .workspace {
+    display: block;
+    height: 100%;
+  }
+
+  .app-shell .preview-panel {
+    height: 100%;
+    min-height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .app-shell .preview {
+    min-height: 0;
+    padding: 0.5rem;
+  }
+}
+
 @media (max-width: 30rem) {
   .chord-card-list {
     grid-template-columns: 1fr;
